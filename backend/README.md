@@ -14,6 +14,11 @@ Le projet est développé dans le cadre d'un travail collaboratif.
 |---|---|
 | Node.js | Environnement d'exécution JavaScript |
 | Express.js | Création de l'API REST |
+| React.js | Interface web responsive |
+| Axios | Requêtes HTTP vers l'API |
+| React Query | Chargement et cache des données API |
+| React Router | Navigation et routes protégées |
+| Context API | État de session partagé |
 | MongoDB | Base de données NoSQL |
 | Mongoose | Modélisation et interaction avec MongoDB |
 | JWT | Authentification |
@@ -146,6 +151,8 @@ Configurer les variables d'environnement nécessaires selon le fichier `.env.exa
 docker compose up --build
 ```
 
+Depuis le dossier `backend`, cette commande démarre MongoDB, l'API et le frontend. Ouvrir `http://localhost:5173` pour utiliser l'application. L'API est accessible sur `http://localhost:3001` par défaut (ou sur la valeur de `API_PORT` dans `.env`). MongoDB est publié sur le port `27018` par défaut. Les modifications du code frontend sont rechargées automatiquement. Après une modification des dépendances frontend (`package.json` ou `package-lock.json`), reconstruire le service avec `docker compose up -d --build --force-recreate --renew-anon-volumes frontend` pour renouveler son volume `node_modules`.
+
 Pour lancer les services en arrière-plan :
 
 ```bash
@@ -263,7 +270,13 @@ Pour appliquer les corrections automatiques disponibles :
 npm run lint:fix
 ```
 
-## 11. Équipe et contexte
+## 11. CI/CD
+
+Le workflow `.github/workflows/ci-cd.yml` exécute ESLint et les tests backend, puis ESLint, les tests et le build frontend sur les pull requests et les pushes vers `main`. Après un push valide sur `main`, il publie les deux images Docker Hub : `toolshare-backend` et `toolshare-frontend`, avec les tags `latest` et `sha-<commit>`.
+
+Dans Docker Hub, créer les dépôts `toolshare-backend` et `toolshare-frontend` sous le compte choisi. Dans les secrets GitHub du dépôt, configurer `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN`. La variable de dépôt `VITE_API_URL` définit l'adresse publique de l'API utilisée par l'image frontend de production.
+
+## 12. Équipe et contexte
 
 **Projet :** ToolShare  
 **Type :** API REST de gestion de réservation de matériel industriel  
