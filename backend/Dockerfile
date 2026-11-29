@@ -1,14 +1,16 @@
-FROM node:22-alpine
-
+FROM node:22-alpine AS development
 WORKDIR /app
-
-# Les dépendances sont installées avant la copie du code
-# pour profiter du cache Docker.
 COPY package*.json ./
 RUN npm ci
-
 COPY . .
-
 EXPOSE 3000
-
 CMD ["npm", "run", "dev"]
+
+FROM node:22-alpine AS production
+ENV NODE_ENV=production
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY src ./src
+EXPOSE 3000
+CMD ["npm", "start"]
