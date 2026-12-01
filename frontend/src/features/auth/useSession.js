@@ -1,6 +1,10 @@
 import { useContext } from 'react'
-import SessionContext from './sessionContextValue'
+import SessionContext from './authContext'
 
 export function useSession() {
-  return useContext(SessionContext)
+  const session = useContext(SessionContext)
+  if (!session) {
+    throw new Error('useSession must be used within a SessionProvider.')
+  }
+  return session
 }

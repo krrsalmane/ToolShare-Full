@@ -1,14 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import api from '../../services/api'
-import SessionContext from './sessionContextValue'
+import SessionContext from './authContext'
+import { getCurrentUser, signIn } from '../../services/authService'
+
+function getStoredUser() {
+  const localUser = localStorage.getItem('toolshare-user')
+  const savedUser = localUser || sessionStorage.getItem('toolshare-user')
+  if (!savedUser) return null
+
+  try {
+    return JSON.parse(savedUser)
+  } catch {
+    localStorage.removeItem('toolshare-user')
+    sessionStorage.removeItem('toolshare-user')
+    return null
+  }
+}
 
 export function SessionProvider({ children }) {
   const queryClient = useQueryClient()
-  const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('toolshare-user') || sessionStorage.getItem('toolshare-user')
-    return saved ? JSON.parse(saved) : null
-  })
+  const [user, setUser] = useState(getStoredUser)
   const [loading, setLoading] = useState(Boolean(
     localStorage.getItem('toolshare-token') || sessionStorage.getItem('toolshare-token'),
   ))
@@ -17,8 +28,8 @@ export function SessionProvider({ children }) {
     const token = localStorage.getItem('toolshare-token') || sessionStorage.getItem('toolshare-token')
     if (!token) return
 
-    api.get('/auth/me')
-      .then(({ data }) => setUser(data.user))
+    getCurrentUser()
+      .then(setUser)
       .catch(() => setUser(null))
       .finally(() => setLoading(false))
   }, [])
@@ -33,7 +44,7 @@ export function SessionProvider({ children }) {
   }, [queryClient])
 
   const login = useCallback(async (email, motDePasse, rememberMe) => {
-    const { data } = await api.post('/auth/login', { email, motDePasse })
+    const data = await signIn({ email, motDePasse })
     const storage = rememberMe ? localStorage : sessionStorage
     const otherStorage = rememberMe ? sessionStorage : localStorage
     otherStorage.removeItem('toolshare-token')
