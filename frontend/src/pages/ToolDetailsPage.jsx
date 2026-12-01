@@ -1,15 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import QueryMessage from '../components/QueryMessage'
-import api from '../services/api'
+import { useTool } from '../features/tools/useTools'
 
 function ToolDetailsPage() {
   const { toolId } = useParams()
-  const tool = useQuery({
-    queryKey: ['tool', toolId],
-    queryFn: async () => (await api.get(`/materiels/${toolId}`)).data.materiel,
-  })
+  const tool = useTool(toolId)
 
   return (
     <>

@@ -1,19 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import QueryMessage from '../components/QueryMessage'
-import api from '../services/api'
+import { useMovements } from '../features/movements/useMovements'
 
 function MovementsPage() {
   const [lateOnly, setLateOnly] = useState(false)
-  const movements = useQuery({
-    queryKey: ['movements', lateOnly],
-    queryFn: async () => {
-      const path = lateOnly ? '/mouvements/retards' : '/mouvements'
-      const { data } = await api.get(path)
-      return lateOnly ? data.emprunts : data.mouvements
-    },
-  })
+  const movements = useMovements(lateOnly)
 
   return (
     <>

@@ -1,27 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import QueryMessage from '../components/QueryMessage'
-import api, { getErrorMessage } from '../services/api'
+import { getErrorMessage } from '../services/api'
+import { useStoreMutations, useStores } from '../features/stores/useStores'
 
 function StoresPage() {
-  const client = useQueryClient()
   const [nom, setNom] = useState('')
   const [localisation, setLocalisation] = useState('')
   const [edits, setEdits] = useState({})
-  const stores = useQuery({ queryKey: ['stores'], queryFn: async () => (await api.get('/magasins')).data.magasins })
-  const saveStore = useMutation({
-    mutationFn: (body) => api.post('/magasins', body),
-    onSuccess: () => { setNom(''); setLocalisation(''); client.invalidateQueries({ queryKey: ['stores'] }) },
-  })
-  const changeStore = useMutation({
-    mutationFn: ({ id, action, body }) => api.patch(`/magasins/${id}${action}`, body),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['stores'] }),
-  })
-  const updateStore = useMutation({
-    mutationFn: ({ id, body }) => api.patch(`/magasins/${id}`, body),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['stores'] }),
-  })
+  const stores = useStores()
+  const { create: saveStore, change: changeStore, update: updateStore } = useStoreMutations({ onCreated: () => { setNom(''); setLocalisation('') } })
 
   function submit(event) {
     event.preventDefault()

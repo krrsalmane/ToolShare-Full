@@ -1,27 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import QueryMessage from '../components/QueryMessage'
 import { useSession } from '../features/auth/useSession'
-import api, { getErrorMessage } from '../services/api'
+import { getErrorMessage } from '../services/api'
+import { useToolMutations, useTools } from '../features/tools/useTools'
 
 function ToolsPage() {
-  const client = useQueryClient()
   const { user } = useSession()
   const [form, setForm] = useState({ reference: '', nom: '', description: '' })
   const [editing, setEditing] = useState(null)
-  const tools = useQuery({ queryKey: ['tools', 'manager'], queryFn: async () => (await api.get('/materiels')).data.materiels })
-  const createTool = useMutation({
-    mutationFn: (body) => api.post('/materiels', body),
-    onSuccess: () => { setForm({ reference: '', nom: '', description: '' }); client.invalidateQueries({ queryKey: ['tools'] }) },
-  })
-  const actionTool = useMutation({
-    mutationFn: ({ id, action }) => api.patch(`/materiels/${id}/${action}`),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['tools'] }),
-  })
-  const updateTool = useMutation({
-    mutationFn: ({ id, body }) => api.patch(`/materiels/${id}`, body),
-    onSuccess: () => { setEditing(null); client.invalidateQueries({ queryKey: ['tools'] }) },
+  const tools = useTools()
+  const { create: createTool, action: actionTool, update: updateTool } = useToolMutations({
+    onCreated: () => setForm({ reference: '', nom: '', description: '' }),
+    onUpdated: () => setEditing(null),
   })
 
   function submit(event) {

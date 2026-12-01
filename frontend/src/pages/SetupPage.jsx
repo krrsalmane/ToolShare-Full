@@ -1,20 +1,14 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
-import api, { getErrorMessage } from '../services/api'
+import { getErrorMessage } from '../services/api'
+import { useInstallApplication, useInstallationStatus } from '../features/installation/useInstallation'
 
 function SetupPage() {
   const navigate = useNavigate()
   const [form, setForm] = useState({ nom: '', email: '', motDePasse: '', confirmation: '' })
   const [formError, setFormError] = useState('')
-  const status = useQuery({
-    queryKey: ['installation-status'],
-    queryFn: async () => (await api.get('/installation/status')).data,
-  })
-  const install = useMutation({
-    mutationFn: (body) => api.post('/installation', body),
-    onSuccess: () => navigate('/login?setup=done', { replace: true }),
-  })
+  const status = useInstallationStatus()
+  const install = useInstallApplication({ onSuccess: () => navigate('/login?setup=done', { replace: true }) })
 
   function submit(event) {
     event.preventDefault()

@@ -1,26 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import QueryMessage from '../components/QueryMessage'
 import { useSession } from '../features/auth/useSession'
 import { ROLES } from '../utils/roles'
-import api, { getErrorMessage } from '../services/api'
+import { getErrorMessage } from '../services/api'
+import { useReservations, useReservationMutations } from '../features/reservations/useReservations'
+import { useStores } from '../features/stores/useStores'
 
 function ReservationsPage() {
-  const client = useQueryClient()
   const { user } = useSession()
   const isAdmin = user.role === ROLES.ADMIN
   const [storeId, setStoreId] = useState('')
   const [conditions, setConditions] = useState({})
-  const stores = useQuery({ queryKey: ['stores'], queryFn: async () => (await api.get('/magasins')).data.magasins, enabled: isAdmin })
-  const reservations = useQuery({
-    queryKey: ['reservations', isAdmin ? storeId : 'manager'],
-    queryFn: async () => (await api.get('/reservations', { params: storeId ? { magasin: storeId } : {} })).data.reservations,
-  })
-  const doAction = useMutation({
-    mutationFn: ({ id, action, etatConstate }) => api.patch(`/reservations/${id}/${action}`, etatConstate ? { etatConstate } : {}),
-    onSuccess: () => { client.invalidateQueries({ queryKey: ['reservations'] }); client.invalidateQueries({ queryKey: ['movements'] }) },
-  })
+  const stores = useStores({ enabled: isAdmin })
+  const reservations = useReservations(isAdmin ? storeId : '')
+  const { action: doAction } = useReservationMutations()
 
   return (
     <>

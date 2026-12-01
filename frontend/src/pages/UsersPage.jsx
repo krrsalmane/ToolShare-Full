@@ -1,25 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import QueryMessage from '../components/QueryMessage'
-import api, { getErrorMessage } from '../services/api'
+import { getErrorMessage } from '../services/api'
+import { useUserMutations, useUsers } from '../features/users/useUsers'
+import { useStores } from '../features/stores/useStores'
 
 function UsersPage() {
-  const client = useQueryClient()
   const [form, setForm] = useState({ nom: '', email: '', motDePasse: '', role: 'UTILISATEUR', magasin: '' })
-  const users = useQuery({ queryKey: ['users'], queryFn: async () => (await api.get('/users')).data.users })
-  const stores = useQuery({ queryKey: ['stores'], queryFn: async () => (await api.get('/magasins')).data.magasins })
-  const createUser = useMutation({
-    mutationFn: (data) => api.post('/users', data),
-    onSuccess: () => { setForm({ nom: '', email: '', motDePasse: '', role: 'UTILISATEUR', magasin: '' }); client.invalidateQueries({ queryKey: ['users'] }) },
-  })
-  const toggleUser = useMutation({
-    mutationFn: ({ id, active }) => api.patch(`/users/${id}/${active ? 'desactiver' : 'activer'}`),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['users'] }),
-  })
-  const assignStore = useMutation({
-    mutationFn: ({ id, magasin }) => api.patch(`/admin/gestionnaires/${id}/magasin`, { magasin }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['users'] }),
+  const users = useUsers()
+  const stores = useStores()
+  const { create: createUser, toggle: toggleUser, assignStore } = useUserMutations({
+    onCreated: () => setForm({ nom: '', email: '', motDePasse: '', role: 'UTILISATEUR', magasin: '' }),
   })
 
   function submit(event) {
