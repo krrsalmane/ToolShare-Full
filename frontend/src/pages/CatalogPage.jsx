@@ -1,89 +1,97 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
-import QueryMessage from '../components/QueryMessage'
-import api, { getErrorMessage } from '../services/api'
+import { useStores } from '../features/stores/useStores'
+import { useCatalogTools } from '../features/tools/useTools'
+import { useAvailability, useMyReservations, useReservationMutations } from '../features/reservations/useReservations'
+import CatalogSteps from '../features/catalog/components/CatalogSteps'
+import BookingSidebar from '../features/catalog/components/BookingSidebar'
 
-function toLocalDateTime(date) {
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-  return local.toISOString().slice(0, 16)
+function dateInputValue(date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+}
+
+function timeInputValue(date) {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
 function CatalogPage() {
-  const client = useQueryClient()
   const [searchParams] = useSearchParams()
+  const [now] = useState(() => new Date())
   const [storeId, setStoreId] = useState(() => searchParams.get('magasin') || '')
   const [selectedTool, setSelectedTool] = useState(null)
-  const [dateDebut, setDateDebut] = useState(() => toLocalDateTime(new Date(Date.now() + 3_600_000)))
-  const [dureeHeures, setDureeHeures] = useState(2)
-  const [availability, setAvailability] = useState(null)
-  const stores = useQuery({ queryKey: ['stores'], queryFn: async () => (await api.get('/magasins')).data.magasins })
-  const tools = useQuery({
-    queryKey: ['catalog', storeId],
-    queryFn: async () => (await api.get('/materiels', { params: { magasin: storeId, disponible: true } })).data.materiels,
-    enabled: Boolean(storeId),
-  })
-  const checkAvailability = useMutation({
-    mutationFn: async () => (await api.get('/reservations/disponibilite', { params: {
-      magasin: storeId, materiel: selectedTool._id, dateDebut: new Date(dateDebut).toISOString(), dureeHeures,
-    } })).data,
-    onSuccess: setAvailability,
-  })
-  const createReservation = useMutation({
-    mutationFn: () => api.post('/reservations', {
-      magasin: storeId, materiel: selectedTool._id, dateDebut: new Date(dateDebut).toISOString(), dureeHeures: Number(dureeHeures),
-    }),
-    onSuccess: () => {
-      setSelectedTool(null)
-      setAvailability(null)
-      client.invalidateQueries({ queryKey: ['my-reservations'] })
-      client.invalidateQueries({ queryKey: ['catalog'] })
-    },
-  })
+  const [dateDebut, setDateDebut] = useState(() => dateInputValue(new Date(now.getTime() + 3_600_000)))
+  const [heureDebut, setHeureDebut] = useState(() => timeInputValue(new Date(now.getTime() + 3_600_000)))
+  const [dureeHeures, setDureeHeures] = useState('4')
 
-  function chooseTool(tool) {
-    setSelectedTool(tool)
-    setAvailability(null)
+  const stores = useStores()
+  const activeStoreId = storeId || searchParams.get('magasin') || stores.data?.[0]?._id || ''
+  const activeStore = stores.data?.find((store) => store._id === activeStoreId)
+  const tools = useCatalogTools(activeStoreId)
+  const parsedStartDate = dateDebut && heureDebut ? new Date(`${dateDebut}T${heureDebut}`) : null
+  const startDate = parsedStartDate && !Number.isNaN(parsedStartDate.getTime()) ? parsedStartDate : null
+  const canCheckAvailability = Boolean(
+    activeStoreId && selectedTool?.disponible && startDate && startDate.getTime() > now.getTime(),
+  )
+  const availability = useAvailability({
+    storeId: activeStoreId,
+    toolId: selectedTool?._id,
+    dateDebut: startDate?.toISOString(),
+    dureeHeures,
+  }, canCheckAvailability)
+  const reservations = useMyReservations()
+  const { create: createReservation, cancel: cancelReservation } = useReservationMutations()
+
+  function submitReservation() {
+    createReservation.mutate({
+      magasin: activeStoreId,
+      materiel: selectedTool._id,
+      dateDebut: startDate.toISOString(),
+      dureeHeures: Number(dureeHeures),
+    })
   }
+
+  const upcoming = reservations.data?.filter((item) => (
+    item.statut === 'CONFIRMEE' && new Date(item.dateDebut).getTime() >= now.getTime()
+  )).slice(0, 2) || []
+  const endDate = startDate && new Date(startDate.getTime() + Number(dureeHeures) * 3_600_000)
 
   return (
     <>
-      <PageHeader title="Catalogue de matériel" description="Choisissez un magasin et vérifiez un créneau avant de réserver." />
-      <section className="panel filter-bar">
-        <label>Magasin<select value={storeId} onChange={(e) => { setStoreId(e.target.value); setSelectedTool(null) }}>
-          <option value="">Choisir un magasin</option>{stores.data?.map((store) => <option key={store._id} value={store._id}>{store.nom}</option>)}
-        </select></label>
-      </section>
-
-      {selectedTool && <section className="panel booking-panel">
-        <div className="booking-heading"><div><h2>Réserver {selectedTool.nom}</h2><p>{selectedTool.reference}</p></div>
-          <button className="small-button" onClick={() => chooseTool(null)}>Fermer</button></div>
-        <div className="booking-fields">
-          <label>Date et heure<input type="datetime-local" value={dateDebut} onChange={(e) => { setDateDebut(e.target.value); setAvailability(null) }} /></label>
-          <label>Durée (heures)<input type="number" min="0.5" step="0.5" value={dureeHeures} onChange={(e) => { setDureeHeures(e.target.value); setAvailability(null) }} /></label>
-          <button className="secondary-button" disabled={checkAvailability.isPending} onClick={() => checkAvailability.mutate()}>Vérifier la disponibilité</button>
-          {availability && <span className={availability.disponible ? 'badge green' : 'badge red'}>{availability.disponible ? 'Créneau disponible' : 'Créneau déjà réservé'}</span>}
-          {availability?.disponible && <button className="primary-button" disabled={createReservation.isPending} onClick={() => createReservation.mutate()}>Confirmer la réservation</button>}
-        </div>
-        {(checkAvailability.error || createReservation.error) && <p className="form-error">{getErrorMessage(checkAvailability.error || createReservation.error)}</p>}
-        {createReservation.isSuccess && <p className="success-message">Réservation confirmée.</p>}
-      </section>}
-
-      <section className="tool-grid">
-        {!storeId ? <p className="notice">Choisissez un magasin pour voir son matériel.</p> : (
-          <QueryMessage loading={tools.isLoading} error={tools.error} empty={!tools.data?.length && 'Aucun matériel disponible dans ce magasin.'}>
-            {tools.data?.map((tool) => <article className="tool-card" key={tool._id}>
-              <span className="tool-icon">↗</span><p className="tool-reference">{tool.reference}</p>
-              <h2>{tool.nom}</h2><p>{tool.description || 'Matériel professionnel disponible à la réservation.'}</p>
-              <div className="tool-card-actions">
-                <Link className="small-button" to={`/catalog/${tool._id}`}>Détails</Link>
-                <button className="primary-button" onClick={() => chooseTool(tool)}>Réserver</button>
-              </div>
-            </article>)}
-          </QueryMessage>
-        )}
-      </section>
+      <PageHeader title="Réserver un matériel" description="Trois étapes : le lieu, l’outil, le créneau." />
+      <div className="booking-layout">
+        <CatalogSteps
+          stores={stores}
+          activeStoreId={activeStoreId}
+          onSelectStore={(id) => { setStoreId(id); setSelectedTool(null) }}
+          tools={tools}
+          selectedTool={selectedTool}
+          onSelectTool={(tool) => { setSelectedTool(tool); createReservation.reset() }}
+          dateDebut={dateDebut}
+          onDateChange={(value) => { setDateDebut(value); createReservation.reset() }}
+          heureDebut={heureDebut}
+          onTimeChange={(value) => { setHeureDebut(value); createReservation.reset() }}
+          dureeHeures={dureeHeures}
+          onDurationChange={(value) => { setDureeHeures(value); createReservation.reset() }}
+          today={dateInputValue(now)}
+          startDate={startDate}
+          endDate={endDate}
+        />
+        <BookingSidebar
+          selectedTool={selectedTool}
+          activeStore={activeStore}
+          startDate={startDate}
+          endDate={endDate}
+          heureDebut={heureDebut}
+          dureeHeures={dureeHeures}
+          availability={availability}
+          createReservation={createReservation}
+          onSubmit={submitReservation}
+          reservations={reservations}
+          upcoming={upcoming}
+          cancelReservation={cancelReservation}
+        />
+      </div>
     </>
   )
 }
