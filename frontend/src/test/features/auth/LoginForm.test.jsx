@@ -1,11 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
-import LoginForm from './LoginForm'
+import LoginForm from '../../../features/auth/LoginForm'
 
 const { loginMock } = vi.hoisted(() => ({ loginMock: vi.fn() }))
 
-vi.mock('./useSession', () => ({
+vi.mock('../../../features/auth/useSession', () => ({
   useSession: () => ({ login: loginMock }),
 }))
 
