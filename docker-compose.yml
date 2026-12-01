@@ -1,16 +1,15 @@
+name: toolshare
+
 services:
   mongo:
     image: mongo:7
     restart: unless-stopped
-    # Replica set à un seul nœud : indispensable pour les transactions MongoDB
     command: ["--replSet", "rs0", "--bind_ip_all"]
     ports:
       - "${MONGO_PORT:-27018}:27017"
     volumes:
-      - db_data:/data/db
+      - mongo_data:/data/db
     healthcheck:
-      # Initialise le replica set au premier lancement,
-      # puis devient "healthy" quand le nœud est PRIMARY.
       test:
         - CMD
         - mongosh
@@ -24,25 +23,26 @@ services:
 
   backend:
     build:
-      context: .
+      context: ./backend
+      dockerfile: Dockerfile
       target: development
     restart: unless-stopped
     depends_on:
       mongo:
         condition: service_healthy
-    env_file: .env
     environment:
       NODE_ENV: development
       PORT: 3000
       MONGODB_URI: mongodb://mongo:27017/toolshare?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-me}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      BCRYPT_SALT_ROUNDS: ${BCRYPT_SALT_ROUNDS:-10}
     ports:
       - "${API_PORT:-3001}:3000"
     volumes:
-      # Le code est monté dans le conteneur : toute modification est prise en compte (hot-reload)
-      - .:/app
-      # Garde les node_modules du conteneur (ne pas écraser par ceux de la machine)
-      - /app/node_modules
-    command: ["npx", "nodemon", "--legacy-watch", "src/server.js"]
+      - ./backend:/app
+      - backend_node_modules:/app/node_modules
+    command: ["npm", "run", "dev"]
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
       interval: 10s
@@ -52,7 +52,7 @@ services:
 
   frontend:
     build:
-      context: ../frontend
+      context: ./frontend
       dockerfile: Dockerfile
       target: development
     restart: unless-stopped
@@ -60,14 +60,15 @@ services:
       backend:
         condition: service_healthy
     environment:
-      # The browser calls the published backend port on the host.
       VITE_API_URL: http://localhost:${API_PORT:-3001}/api
     ports:
       - "${FRONTEND_PORT:-5173}:5173"
     volumes:
-      - ../frontend:/app
-      - /app/node_modules
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
     command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
 volumes:
-  db_data:
+  mongo_data:
+  backend_node_modules:
+  frontend_node_modules:
