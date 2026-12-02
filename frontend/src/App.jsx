@@ -38,6 +38,7 @@ function App() {
             <Route path="catalog" element={<CatalogPage />} />
             <Route path="catalog/:toolId" element={<ToolDetailsPage />} />
             <Route path="my-reservations" element={<MyReservationsPage />} />
+            <Route path="my-loans" element={<MyReservationsPage view="loans" />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
