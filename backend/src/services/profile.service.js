@@ -14,7 +14,7 @@ async function update(user, body = {}) {
   }
   if (!Object.keys(fields).length) throw new AppError(400, 'Aucun champ à modifier');
   try {
-    const updated = await User.findByIdAndUpdate(user._id, { $set: fields }, { new: true, runValidators: true });
+    const updated = await User.findByIdAndUpdate(user._id, { $set: fields }, { returnDocument: 'after', runValidators: true });
     return updated;
   } catch (err) {
     if (err.code === 11000) throw new AppError(409, 'Cet email est déjà utilisé');
