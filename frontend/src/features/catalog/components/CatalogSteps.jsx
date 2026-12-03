@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import QueryMessage from '../../../components/QueryMessage'
 
 function CatalogSteps({
@@ -40,15 +41,18 @@ function CatalogSteps({
           <QueryMessage loading={tools.isLoading} error={tools.error} empty={!tools.data?.length && 'Aucun matériel dans ce magasin.'}>
             <div className="tool-choice-list">
               {tools.data?.map((tool) => (
-                <button type="button" key={tool._id} className={`tool-choice ${selectedTool?._id === tool._id ? 'selected' : ''}`}
-                  aria-pressed={selectedTool?._id === tool._id} disabled={!tool.disponible} onClick={() => onSelectTool(tool)}>
-                  <span className="tool-choice-mark">{selectedTool?._id === tool._id ? '●' : '○'}</span>
-                  <span className="tool-choice-icon">⌁</span>
-                  <span className="tool-choice-name"><strong>{tool.nom}</strong><small>{tool.reference}</small></span>
-                  <span className={tool.disponible ? 'tool-availability available' : 'tool-availability'}>
-                    {tool.disponible ? 'Disponible' : 'Indisponible'}
-                  </span>
-                </button>
+                <div key={tool._id} className={`tool-choice-row ${selectedTool?._id === tool._id ? 'selected' : ''}`}>
+                  <button type="button" className={`tool-choice ${selectedTool?._id === tool._id ? 'selected' : ''}`}
+                    aria-pressed={selectedTool?._id === tool._id} disabled={!tool.disponible} onClick={() => onSelectTool(tool)}>
+                    <span className="tool-choice-mark">{selectedTool?._id === tool._id ? '●' : '○'}</span>
+                    <span className="tool-choice-icon">⌁</span>
+                    <span className="tool-choice-name"><strong>{tool.nom}</strong><small>{tool.reference}</small></span>
+                    <span className={tool.disponible ? 'tool-availability available' : 'tool-availability'}>
+                      {tool.disponible ? 'Disponible' : 'Indisponible'}
+                    </span>
+                  </button>
+                  <Link className="tool-choice-detail-link" to={`/catalog/${tool._id}`}>Détails</Link>
+                </div>
               ))}
             </div>
           </QueryMessage>
@@ -65,7 +69,9 @@ function CatalogSteps({
             <option value="8">8 heures</option><option value="24">1 jour</option>
           </select></label>
           {startDate && endDate && <p className="booking-time-hint">
-            {startDate.toLocaleString()} — {endDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {startDate.toLocaleString()} — {startDate.toDateString() === endDate.toDateString()
+              ? endDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : endDate.toLocaleString()}
           </p>}
         </div>
       </section>
