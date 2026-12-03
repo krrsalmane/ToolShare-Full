@@ -3,8 +3,8 @@ import { createTool, getCatalogTools, getTool, getTools, runToolAction, updateTo
 
 export const toolsQueryKey = ['tools']
 
-export function useTools(options = {}) {
-  return useQuery({ queryKey: ['tools', 'manager'], queryFn: getTools, ...options })
+export function useTools(params = {}, options = {}) {
+  return useQuery({ queryKey: ['tools', 'manager', params], queryFn: () => getTools(params), ...options })
 }
 
 export function useCatalogTools(storeId, options = {}) {
@@ -17,7 +17,11 @@ export function useTool(id, options = {}) {
 
 export function useToolMutations({ onCreated, onUpdated } = {}) {
   const client = useQueryClient()
-  const invalidate = () => client.invalidateQueries({ queryKey: toolsQueryKey })
+  const invalidate = () => {
+    client.invalidateQueries({ queryKey: toolsQueryKey })
+    client.invalidateQueries({ queryKey: ['tool'] })
+    client.invalidateQueries({ queryKey: ['catalog'] })
+  }
   const create = useMutation({ mutationFn: createTool, onSuccess: () => { onCreated?.(); invalidate() } })
   const action = useMutation({ mutationFn: runToolAction, onSuccess: invalidate })
   const update = useMutation({ mutationFn: updateTool, onSuccess: () => { onUpdated?.(); invalidate() } })
