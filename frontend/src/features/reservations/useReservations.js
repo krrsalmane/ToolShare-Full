@@ -4,12 +4,14 @@ import { cancelReservation, checkAvailability, createReservation, getMyReservati
 export const myReservationsQueryKey = ['my-reservations']
 export const reservationsQueryKey = ['reservations']
 
-export function useMyReservations(options = {}) {
-  return useQuery({ queryKey: myReservationsQueryKey, queryFn: getMyReservations, ...options })
+export function useMyReservations(params = {}, options = {}) {
+  const queryKey = Object.keys(params).length ? [...myReservationsQueryKey, params] : myReservationsQueryKey
+  return useQuery({ queryKey, queryFn: () => getMyReservations(params), ...options })
 }
 
-export function useReservations(storeId, options = {}) {
-  return useQuery({ queryKey: [...reservationsQueryKey, storeId || 'manager'], queryFn: () => getReservations(storeId), ...options })
+export function useReservations(filters = {}, options = {}) {
+  const keyPart = typeof filters === 'string' ? (filters || 'manager') : filters
+  return useQuery({ queryKey: [...reservationsQueryKey, keyPart], queryFn: () => getReservations(filters), ...options })
 }
 
 export function useAvailability(params, enabled) {
@@ -18,14 +20,30 @@ export function useAvailability(params, enabled) {
 
 export function useReservationMutations() {
   const client = useQueryClient()
-  const cancel = useMutation({ mutationFn: cancelReservation, onSuccess: () => client.invalidateQueries({ queryKey: myReservationsQueryKey }) })
-  const create = useMutation({ mutationFn: createReservation, onSuccess: () => {
-    client.invalidateQueries({ queryKey: myReservationsQueryKey })
-    client.invalidateQueries({ queryKey: ['catalog'] })
-  } })
-  const action = useMutation({ mutationFn: updateReservation, onSuccess: () => {
-    client.invalidateQueries({ queryKey: reservationsQueryKey })
-    client.invalidateQueries({ queryKey: ['movements'] })
-  } })
+  const cancel = useMutation({
+    mutationFn: cancelReservation,
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: myReservationsQueryKey })
+      client.invalidateQueries({ queryKey: ['availability'] })
+    },
+  })
+  const create = useMutation({
+    mutationFn: createReservation,
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: myReservationsQueryKey })
+      client.invalidateQueries({ queryKey: ['catalog'] })
+      client.invalidateQueries({ queryKey: ['availability'] })
+    },
+  })
+  const action = useMutation({
+    mutationFn: updateReservation,
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: reservationsQueryKey })
+      client.invalidateQueries({ queryKey: ['movements'] })
+      client.invalidateQueries({ queryKey: ['tools'] })
+      client.invalidateQueries({ queryKey: ['tool'] })
+      client.invalidateQueries({ queryKey: ['catalog'] })
+    },
+  })
   return { cancel, create, action }
 }

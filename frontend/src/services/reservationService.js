@@ -1,11 +1,17 @@
 import api from './api'
 
-export async function getMyReservations() {
-  return (await api.get('/reservations/mes-reservations', { params: { limit: 100 } })).data.reservations
+function cleanParams(params = {}) {
+  return Object.fromEntries(Object.entries(params).filter(([, value]) => value !== '' && value !== undefined && value !== null))
 }
 
-export async function getReservations(storeId) {
-  return (await api.get('/reservations', { params: storeId ? { magasin: storeId } : {} })).data.reservations
+export async function getMyReservations(params = {}) {
+  const cleaned = cleanParams({ limit: 100, ...params })
+  return (await api.get('/reservations/mes-reservations', { params: cleaned })).data
+}
+
+export async function getReservations(filters = {}) {
+  const params = typeof filters === 'string' ? (filters ? { magasin: filters } : {}) : cleanParams(filters)
+  return (await api.get('/reservations', { params })).data
 }
 
 export async function checkAvailability({ storeId, toolId, dateDebut, dureeHeures }) {
