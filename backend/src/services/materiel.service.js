@@ -9,6 +9,7 @@ const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 const REFERENCE_MAX = 50;
 const NOM_MAX = 100;
+const DESCRIPTION_MAX = 500;
 
 const sameId = (a, b) => String(a) === String(b);
 
@@ -42,8 +43,9 @@ async function create(user, body = {}) {
   if (typeof nom !== 'string' || !nom.trim()) errors.push('nom est requis');
   else if (nom.trim().length > NOM_MAX) errors.push(`nom : ${NOM_MAX} caractères maximum`);
   if (typeof description !== 'string') errors.push('description doit être un texte');
+  else if (description.trim().length > DESCRIPTION_MAX) errors.push(`description : ${DESCRIPTION_MAX} caractères maximum`);
 
-  const magasinId = user.role === ROLES.GESTIONNAIRE ? user.magasin : magasin;
+  const magasinId = user.role === ROLES.GESTIONNAIRE ? (user.magasin ? String(user.magasin) : '') : magasin;
   if (!isValidObjectId(magasinId)) errors.push('magasin est requis (identifiant valide)');
   if (user.role === ROLES.GESTIONNAIRE && magasin && !sameId(magasin, user.magasin)) {
     throw new AppError(403, "Vous ne pouvez créer du matériel que dans votre magasin");
@@ -154,7 +156,11 @@ async function update(user, id, body = {}) {
   for (const key of ['reference', 'nom', 'description']) {
     if (body[key] === undefined) continue;
     if (typeof body[key] !== 'string' || (key !== 'description' && !body[key].trim())) throw new AppError(400, `${key} invalide`);
-    data[key] = body[key].trim();
+    const trimmed = body[key].trim();
+    if (key === 'reference' && trimmed.length > REFERENCE_MAX) throw new AppError(400, `reference : ${REFERENCE_MAX} caractères maximum`);
+    if (key === 'nom' && trimmed.length > NOM_MAX) throw new AppError(400, `nom : ${NOM_MAX} caractères maximum`);
+    if (key === 'description' && trimmed.length > DESCRIPTION_MAX) throw new AppError(400, `description : ${DESCRIPTION_MAX} caractères maximum`);
+    data[key] = trimmed;
   }
   if (!Object.keys(data).length) throw new AppError(400, 'Aucun champ à modifier');
   try { return await materielRepository.updateById(id, data); }
