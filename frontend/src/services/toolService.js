@@ -1,11 +1,19 @@
 import api from './api'
 
-export async function getTools() {
-  return (await api.get('/materiels')).data.materiels
+function cleanParams(params = {}) {
+  return Object.fromEntries(Object.entries(params).filter(([, value]) => value !== '' && value !== undefined && value !== null))
+}
+
+export async function getTools(params = {}) {
+  const cleaned = cleanParams(params)
+  const response = Object.keys(cleaned).length
+    ? await api.get('/materiels', { params: cleaned })
+    : await api.get('/materiels')
+  return response.data
 }
 
 export async function getCatalogTools(storeId) {
-  return (await api.get('/materiels', { params: { magasin: storeId } })).data.materiels
+  return (await api.get('/materiels', { params: { magasin: storeId, limit: 100 } })).data.materiels
 }
 
 export async function getTool(id) {
