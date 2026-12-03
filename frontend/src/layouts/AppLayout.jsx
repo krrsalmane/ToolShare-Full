@@ -4,12 +4,12 @@ import { ROLES } from '../utils/roles'
 
 const linksByRole = {
   [ROLES.ADMIN]: [
-    ['/stores', 'Magasins'], ['/users', 'Utilisateurs'],
+    ['/stores', 'Magasins'], ['/users', 'Utilisateurs'], ['/admin/tools', 'Matériel'],
     ['/admin/reservations', 'Réservations'], ['/admin/movements', 'Mouvements'],
   ],
   [ROLES.GESTIONNAIRE]: [
     ['/tools', 'Matériel'], ['/manager/reservations', 'Réservations'],
-    ['/manager/movements', 'Mouvements'],
+    ['/manager/movements', 'Mouvements'], ['/clients', 'Clients'],
   ],
   [ROLES.UTILISATEUR]: [
     ['/catalog', 'Réserver'], ['/my-reservations', 'Mes réservations'], ['/my-loans', 'Mes emprunts'],
@@ -34,8 +34,10 @@ function AppLayout() {
             ))}
           </nav>
           <div className="top-nav-user">
-            <span>{user.nom}</span>
-            <span className="user-avatar" aria-hidden="true">{user.nom?.charAt(0)?.toUpperCase() || 'U'}</span>
+            <NavLink to="/profile" className={({ isActive }) => isActive ? 'top-nav-profile active' : 'top-nav-profile'} title="Mon profil">
+              <span>{user.nom}</span>
+              <span className="user-avatar" aria-hidden="true">{user.nom?.charAt(0)?.toUpperCase() || 'U'}</span>
+            </NavLink>
             <button className="logout-button" onClick={logout}>Quitter</button>
           </div>
         </div>

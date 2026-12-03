@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage'
 import ToolsPage from './pages/ToolsPage'
 import StoresPage from './pages/StoresPage'
 import UsersPage from './pages/UsersPage'
+import ClientsPage from './pages/ClientsPage'
 import ReservationsPage from './pages/ReservationsPage'
 import MovementsPage from './pages/MovementsPage'
 import CatalogPage from './pages/CatalogPage'
@@ -13,6 +14,7 @@ import MyReservationsPage from './pages/MyReservationsPage'
 import DashboardPage from './pages/DashboardPage'
 import ToolDetailsPage from './pages/ToolDetailsPage'
 import SetupPage from './pages/SetupPage'
+import ProfilePage from './pages/ProfilePage'
 import './App.css'
 
 function App() {
@@ -23,14 +25,17 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="profile" element={<ProfilePage />} />
           <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
             <Route path="stores" element={<StoresPage />} />
             <Route path="users" element={<UsersPage />} />
+            <Route path="admin/tools" element={<ToolsPage />} />
             <Route path="admin/reservations" element={<ReservationsPage />} />
             <Route path="admin/movements" element={<MovementsPage />} />
           </Route>
           <Route element={<ProtectedRoute roles={[ROLES.GESTIONNAIRE]} />}>
             <Route path="tools" element={<ToolsPage />} />
+            <Route path="clients" element={<ClientsPage />} />
             <Route path="manager/reservations" element={<ReservationsPage />} />
             <Route path="manager/movements" element={<MovementsPage />} />
           </Route>
