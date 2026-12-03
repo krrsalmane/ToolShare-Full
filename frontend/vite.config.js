@@ -4,6 +4,11 @@ import { defineConfig } from 'vitest/config'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  server: {
+    watch: {
+      usePolling: process.env.VITE_WATCH_USE_POLLING === 'true',
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
