@@ -7,3 +7,11 @@ export async function getCurrentUser() {
 export async function signIn(credentials) {
   return (await api.post('/auth/login', credentials)).data
 }
+
+export async function updateProfile(body) {
+  return (await api.patch('/auth/me', body)).data.user
+}
+
+export async function changePassword(body) {
+  return (await api.patch('/auth/me/mot-de-passe', body)).data
+}
