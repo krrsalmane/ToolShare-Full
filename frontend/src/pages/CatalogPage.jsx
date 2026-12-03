@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import { useStores } from '../features/stores/useStores'
@@ -17,12 +17,17 @@ function timeInputValue(date) {
 
 function CatalogPage() {
   const [searchParams] = useSearchParams()
-  const [now] = useState(() => new Date())
+  const [now, setNow] = useState(() => new Date())
   const [storeId, setStoreId] = useState(() => searchParams.get('magasin') || '')
   const [selectedTool, setSelectedTool] = useState(null)
   const [dateDebut, setDateDebut] = useState(() => dateInputValue(new Date(now.getTime() + 3_600_000)))
   const [heureDebut, setHeureDebut] = useState(() => timeInputValue(new Date(now.getTime() + 3_600_000)))
   const [dureeHeures, setDureeHeures] = useState('4')
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30_000)
+    return () => clearInterval(id)
+  }, [])
 
   const stores = useStores()
   const activeStoreId = storeId || searchParams.get('magasin') || stores.data?.[0]?._id || ''
@@ -30,8 +35,9 @@ function CatalogPage() {
   const tools = useCatalogTools(activeStoreId)
   const parsedStartDate = dateDebut && heureDebut ? new Date(`${dateDebut}T${heureDebut}`) : null
   const startDate = parsedStartDate && !Number.isNaN(parsedStartDate.getTime()) ? parsedStartDate : null
+  const isStartInPast = Boolean(startDate && startDate.getTime() <= now.getTime())
   const canCheckAvailability = Boolean(
-    activeStoreId && selectedTool?.disponible && startDate && startDate.getTime() > now.getTime(),
+    activeStoreId && selectedTool?.disponible && startDate && !isStartInPast,
   )
   const availability = useAvailability({
     storeId: activeStoreId,
@@ -42,7 +48,17 @@ function CatalogPage() {
   const reservations = useMyReservations()
   const { create: createReservation, cancel: cancelReservation } = useReservationMutations()
 
+  function refreshNowAndReset() {
+    setNow(new Date())
+    createReservation.reset()
+  }
+
   function submitReservation() {
+    const currentNow = new Date()
+    if (!startDate || startDate.getTime() <= currentNow.getTime()) {
+      setNow(currentNow)
+      return
+    }
     createReservation.mutate({
       magasin: activeStoreId,
       materiel: selectedTool._id,
@@ -51,9 +67,10 @@ function CatalogPage() {
     })
   }
 
-  const upcoming = reservations.data?.filter((item) => (
+  const reservationItems = reservations.data?.reservations || []
+  const upcoming = reservationItems.filter((item) => (
     item.statut === 'CONFIRMEE' && new Date(item.dateDebut).getTime() >= now.getTime()
-  )).slice(0, 2) || []
+  )).slice(0, 2)
   const endDate = startDate && new Date(startDate.getTime() + Number(dureeHeures) * 3_600_000)
 
   return (
@@ -63,16 +80,16 @@ function CatalogPage() {
         <CatalogSteps
           stores={stores}
           activeStoreId={activeStoreId}
-          onSelectStore={(id) => { setStoreId(id); setSelectedTool(null) }}
+          onSelectStore={(id) => { setStoreId(id); setSelectedTool(null); refreshNowAndReset() }}
           tools={tools}
           selectedTool={selectedTool}
-          onSelectTool={(tool) => { setSelectedTool(tool); createReservation.reset() }}
+          onSelectTool={(tool) => { setSelectedTool(tool); refreshNowAndReset() }}
           dateDebut={dateDebut}
-          onDateChange={(value) => { setDateDebut(value); createReservation.reset() }}
+          onDateChange={(value) => { setDateDebut(value); refreshNowAndReset() }}
           heureDebut={heureDebut}
-          onTimeChange={(value) => { setHeureDebut(value); createReservation.reset() }}
+          onTimeChange={(value) => { setHeureDebut(value); refreshNowAndReset() }}
           dureeHeures={dureeHeures}
-          onDurationChange={(value) => { setDureeHeures(value); createReservation.reset() }}
+          onDurationChange={(value) => { setDureeHeures(value); refreshNowAndReset() }}
           today={dateInputValue(now)}
           startDate={startDate}
           endDate={endDate}
@@ -84,6 +101,7 @@ function CatalogPage() {
           endDate={endDate}
           heureDebut={heureDebut}
           dureeHeures={dureeHeures}
+          isStartInPast={isStartInPast}
           availability={availability}
           createReservation={createReservation}
           onSubmit={submitReservation}
