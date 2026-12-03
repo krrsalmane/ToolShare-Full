@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { getErrorMessage } from '../../../services/api'
 import QueryMessage from '../../../components/QueryMessage'
 
@@ -8,6 +9,7 @@ function BookingSidebar({
   endDate,
   heureDebut,
   dureeHeures,
+  isStartInPast,
   availability,
   createReservation,
   onSubmit,
@@ -15,6 +17,8 @@ function BookingSidebar({
   upcoming,
   cancelReservation,
 }) {
+  const spansMultipleDays = Boolean(startDate && endDate && startDate.toDateString() !== endDate.toDateString())
+
   return (
     <aside className="booking-side">
       <section className="booking-summary">
@@ -22,18 +26,32 @@ function BookingSidebar({
         {selectedTool ? <>
           <strong>{selectedTool.nom}</strong>
           <p>{activeStore?.nom}{activeStore?.localisation ? `, ${activeStore.localisation}` : ''}</p>
-          <div className="summary-date">{startDate?.toLocaleDateString()}<br />
-            {heureDebut} → {endDate?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({dureeHeures} h)
+          <div className="summary-date">
+            {startDate ? (
+              <>
+                {startDate.toLocaleDateString()}
+                {spansMultipleDays ? ` → ${endDate.toLocaleDateString()}` : ''}
+                <br />
+                {heureDebut} → {endDate?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({dureeHeures} h)
+              </>
+            ) : 'Date ou heure invalide'}
           </div>
-          {availability.isLoading && <p className="availability-message">Vérification du créneau…</p>}
-          {availability.data && <p className={availability.data.disponible ? 'availability-message available' : 'availability-message unavailable'}>
-            {availability.data.disponible ? '✓ Créneau disponible' : 'Créneau déjà réservé'}
-          </p>}
+          {(!startDate || isStartInPast) && (
+            <p className="availability-message unavailable">Choisissez une date et une heure à venir.</p>
+          )}
+          {!isStartInPast && startDate && availability.isLoading && (
+            <p className="availability-message">Vérification du créneau…</p>
+          )}
+          {!isStartInPast && startDate && availability.data && (
+            <p className={availability.data.disponible ? 'availability-message available' : 'availability-message unavailable'}>
+              {availability.data.disponible ? '✓ Créneau disponible' : 'Créneau déjà réservé'}
+            </p>
+          )}
           {availability.error && <p className="form-error">{getErrorMessage(availability.error)}</p>}
           {createReservation.error && <p className="form-error">{getErrorMessage(createReservation.error)}</p>}
           {createReservation.isSuccess ? <p className="availability-message available">Réservation confirmée</p> : (
             <form onSubmit={(event) => { event.preventDefault(); onSubmit() }}>
-              <button type="submit" className="confirm-booking-button" disabled={!availability.data?.disponible || createReservation.isPending}>
+              <button type="submit" className="confirm-booking-button" disabled={isStartInPast || !availability.data?.disponible || createReservation.isPending}>
                 {createReservation.isPending ? 'Confirmation…' : 'Confirmer la réservation'}
               </button>
             </form>
@@ -42,7 +60,10 @@ function BookingSidebar({
       </section>
 
       <section className="upcoming-bookings">
-        <h2>À venir</h2>
+        <div className="upcoming-header">
+          <h2>À venir</h2>
+          <Link to="/my-reservations" className="upcoming-all-link">Voir tout</Link>
+        </div>
         <QueryMessage loading={reservations.isLoading} error={reservations.error} empty={!upcoming.length && 'Aucune réservation à venir.'}>
           {upcoming.map((item) => (
             <article className="upcoming-card" key={item._id}>
