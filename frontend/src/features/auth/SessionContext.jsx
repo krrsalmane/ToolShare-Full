@@ -17,6 +17,14 @@ function getStoredUser() {
   }
 }
 
+function persistUser(nextUser) {
+  if (localStorage.getItem('toolshare-token')) {
+    localStorage.setItem('toolshare-user', JSON.stringify(nextUser))
+  } else if (sessionStorage.getItem('toolshare-token')) {
+    sessionStorage.setItem('toolshare-user', JSON.stringify(nextUser))
+  }
+}
+
 export function SessionProvider({ children }) {
   const queryClient = useQueryClient()
   const [user, setUser] = useState(getStoredUser)
@@ -29,7 +37,10 @@ export function SessionProvider({ children }) {
     if (!token) return
 
     getCurrentUser()
-      .then(setUser)
+      .then((freshUser) => {
+        persistUser(freshUser)
+        setUser(freshUser)
+      })
       .catch(() => setUser(null))
       .finally(() => setLoading(false))
   }, [])
@@ -56,6 +67,11 @@ export function SessionProvider({ children }) {
     return data.user
   }, [queryClient])
 
+  const updateUser = useCallback((nextUser) => {
+    persistUser(nextUser)
+    setUser(nextUser)
+  }, [])
+
   const logout = useCallback(() => {
     localStorage.removeItem('toolshare-token')
     localStorage.removeItem('toolshare-user')
@@ -65,7 +81,6 @@ export function SessionProvider({ children }) {
     setUser(null)
   }, [queryClient])
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout])
+  const value = useMemo(() => ({ user, loading, login, updateUser, logout }), [user, loading, login, updateUser, logout])
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }
-
