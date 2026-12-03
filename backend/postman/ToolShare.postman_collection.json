@@ -1,0 +1,184 @@
+{
+  "info": {
+    "name": "ToolShare API",
+    "description": "Manual API checks for the ToolShare backend. Start the app, create the first admin at /setup if needed, then set the credential variables and run the requests you need in workflow order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api" },
+    { "key": "adminEmail", "value": "" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "managerEmail", "value": "manager@example.com" },
+    { "key": "managerPassword", "value": "Manager123!" },
+    { "key": "clientEmail", "value": "client@example.com" },
+    { "key": "clientPassword", "value": "Client123!" },
+    { "key": "adminToken", "value": "" },
+    { "key": "managerToken", "value": "" },
+    { "key": "clientToken", "value": "" },
+    { "key": "storeId", "value": "" },
+    { "key": "managerId", "value": "" },
+    { "key": "clientId", "value": "" },
+    { "key": "toolId", "value": "" },
+    { "key": "reservationId", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.collectionVariables.set('reservationStart', new Date(Date.now() + 60 * 60 * 1000).toISOString());"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Health and setup",
+      "item": [
+        {
+          "name": "Health check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        },
+        {
+          "name": "Installation status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/installation/status" }
+        },
+        {
+          "name": "Create first admin (only before initial setup)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nom\": \"Admin\",\n  \"email\": \"{{adminEmail}}\",\n  \"motDePasse\": \"{{adminPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/installation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Admin login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.token) pm.collectionVariables.set('adminToken', body.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"motDePasse\": \"{{adminPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Current admin profile",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "Stores and users (admin)",
+      "item": [
+        {
+          "name": "List stores",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/magasins" }
+        },
+        {
+          "name": "Create store",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.magasin?._id) pm.collectionVariables.set('storeId', body.magasin._id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nom\": \"Magasin Test\",\n  \"localisation\": \"Safi\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/magasins" }
+        },
+        {
+          "name": "Create manager for storeId",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.user?._id) pm.collectionVariables.set('managerId', body.user._id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nom\": \"Manager Test\",\n  \"email\": \"{{managerEmail}}\",\n  \"motDePasse\": \"{{managerPassword}}\",\n  \"role\": \"GESTIONNAIRE\",\n  \"magasin\": \"{{storeId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users" }
+        },
+        {
+          "name": "Assign manager to storeId",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"magasin\": \"{{storeId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/admin/gestionnaires/{{managerId}}/magasin" }
+        },
+        {
+          "name": "Create client user",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.user?._id) pm.collectionVariables.set('clientId', body.user._id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nom\": \"Client Test\",\n  \"email\": \"{{clientEmail}}\",\n  \"motDePasse\": \"{{clientPassword}}\",\n  \"role\": \"UTILISATEUR\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users" }
+        }
+      ]
+    },
+    {
+      "name": "Tools (manager)",
+      "item": [
+        {
+          "name": "Manager login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.token) pm.collectionVariables.set('managerToken', body.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"motDePasse\": \"{{managerPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "List tools",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/materiels" }
+        },
+        {
+          "name": "Create tool",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.materiel?._id) pm.collectionVariables.set('toolId', body.materiel._id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"reference\": \"TOOL-TEST-001\",\n  \"nom\": \"Perceuse Test\",\n  \"description\": \"Matériel créé depuis Postman\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/materiels" }
+        },
+        {
+          "name": "Update tool",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nom\": \"Perceuse Test Modifiée\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/materiels/{{toolId}}" }
+        },
+        {
+          "name": "Mark tool unavailable",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/materiels/{{toolId}}/indisponible" }
+        },
+        {
+          "name": "Return tool to service",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/materiels/{{toolId}}/remise-en-service" }
+        }
+      ]
+    },
+    {
+      "name": "Reservations (client and manager)",
+      "item": [
+        {
+          "name": "Client login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.token) pm.collectionVariables.set('clientToken', body.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"motDePasse\": \"{{clientPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Check availability",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }], "url": "{{baseUrl}}/reservations/disponibilite?magasin={{storeId}}&materiel={{toolId}}&dateDebut={{reservationStart}}&dureeHeures=2" }
+        },
+        {
+          "name": "Create reservation",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.reservation?._id) pm.collectionVariables.set('reservationId', body.reservation._id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"magasin\": \"{{storeId}}\",\n  \"materiel\": \"{{toolId}}\",\n  \"dateDebut\": \"{{reservationStart}}\",\n  \"dureeHeures\": 2\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/reservations" }
+        },
+        {
+          "name": "List my reservations",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }], "url": "{{baseUrl}}/reservations/mes-reservations" }
+        },
+        {
+          "name": "Cancel reservation (alternative to handover/return)",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }], "url": "{{baseUrl}}/reservations/{{reservationId}}/annuler" }
+        },
+        {
+          "name": "Manager list reservations",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/reservations" }
+        },
+        {
+          "name": "Record handover",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/reservations/{{reservationId}}/remise" }
+        },
+        {
+          "name": "Record return",
+          "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"etatConstate\": \"BON\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/reservations/{{reservationId}}/retour" }
+        }
+      ]
+    },
+    {
+      "name": "Movements",
+      "item": [
+        {
+          "name": "List movements",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/mouvements" }
+        },
+        {
+          "name": "List overdue loans",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }], "url": "{{baseUrl}}/mouvements/retards" }
+        }
+      ]
+    }
+  ]
+}
