@@ -254,6 +254,12 @@ npm run demo
 npm run demo:liste
 ```
 
+### Tester les routes avec Postman
+
+Importez `postman/ToolShare.postman_collection.json` dans Postman. Définissez `adminEmail` et `adminPassword` avec votre compte Admin. Si l'application n'est pas encore installée, lancez d'abord **Create first admin**; sinon, passez cette requête. Lancez ensuite **Admin login** pour enregistrer le jeton.
+
+La collection est organisée par fonctionnalité. Pour tester les réservations, créez ou choisissez un magasin, créez un gestionnaire affecté à ce magasin et un compte client, puis lancez les connexions correspondantes. Les réponses de création enregistrent automatiquement les identifiants `storeId`, `managerId`, `clientId`, `toolId` et `reservationId`. La requête d'annulation est une alternative au scénario remise/retour; ne l'exécutez pas pour la même réservation. Remplacez les e-mails et la référence d'outil d'exemple avant de rejouer les requêtes afin d'éviter les doublons.
+
 ## 10. Qualité du code
 
 Le projet utilise ESLint pour analyser le code source.
