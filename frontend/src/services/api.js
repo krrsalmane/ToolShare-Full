@@ -28,5 +28,10 @@ api.interceptors.response.use(
 export default api
 
 export function getErrorMessage(error) {
-  return error.response?.data?.message || error.message || 'Une erreur est survenue.'
+  const response = error.response?.data
+  const details = response?.details || response?.errors
+  if (Array.isArray(details) && details.length) {
+    return `${response.message || 'Données invalides'} : ${details.join(', ')}`
+  }
+  return response?.message || error.message || 'Une erreur est survenue.'
 }
