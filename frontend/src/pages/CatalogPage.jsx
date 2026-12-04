@@ -64,6 +64,8 @@ function CatalogPage() {
       materiel: selectedTool._id,
       dateDebut: startDate.toISOString(),
       dureeHeures: Number(dureeHeures),
+    }, {
+      onSuccess: () => setSelectedTool(null),
     })
   }
 

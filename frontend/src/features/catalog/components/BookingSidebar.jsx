@@ -56,7 +56,11 @@ function BookingSidebar({
               </button>
             </form>
           )}
-        </> : <p className="summary-placeholder">Sélectionnez un magasin et un matériel pour continuer.</p>}
+        </> : <p className="summary-placeholder">
+          {createReservation.isSuccess
+            ? 'Réservation confirmée. Sélectionnez un autre matériel pour réserver à nouveau.'
+            : 'Sélectionnez un magasin et un matériel pour continuer.'}
+        </p>}
       </section>
 
       <section className="upcoming-bookings">
